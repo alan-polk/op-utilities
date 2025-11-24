@@ -8,8 +8,8 @@
 # This script manages device SSH operations (SSH key management, configuration,
 # and testing).
 ###############################################################################
-readonly SSH_SCRIPT_VERSION="3.0.0"
-readonly SSH_SCRIPT_MODIFIED="2025-02-10"
+readonly SSH_SCRIPT_VERSION="3.1.4"
+readonly SSH_SCRIPT_MODIFIED="2025-11-23"
 
 readonly SSH_HOME_DIR="/home/comma/.ssh"
 readonly SSH_USR_DEFAULT_DIR="/usr/default/home/comma/.ssh"
@@ -742,9 +742,43 @@ repair_create_ssh() {
     check_ssh_backup && backup_exists=true
     echo "SSH backup exists: $backup_exists"
 
-    # Rest of the existing repair_create_ssh logic...
-    # [Previous file existence and permission checks remain the same]
+    # If SSH exists in persistent location but not in home - restore from persistent
+    if [ "$usr_ssh_exists" = true ] && [ "$home_ssh_exists" = false ]; then
+        print_info "Restoring SSH files from persistent storage..."
+        mkdir -p "$SSH_HOME_DIR"
+        sudo cp "$SSH_USR_DEFAULT_DIR/github" "$SSH_HOME_DIR/"
+        sudo cp "$SSH_USR_DEFAULT_DIR/github.pub" "$SSH_HOME_DIR/"
+        sudo cp "$SSH_USR_DEFAULT_DIR/config" "$SSH_HOME_DIR/"
+        sudo chown comma:comma "$SSH_HOME_DIR" -R
+        sudo chmod 700 "$SSH_HOME_DIR"
+        sudo chmod 600 "$SSH_HOME_DIR/github"
+        print_success "SSH files restored from persistent storage"
+        restart_ssh_agent
+        pause_for_user
+        return 0
+    fi
 
+    # If missing from both locations but backup exists - restore from backup
+    if [ "$home_ssh_exists" = false ] && [ "$usr_ssh_exists" = false ] && [ "$backup_exists" = true ]; then
+        print_info "No SSH keys found. Restoring from backup..."
+        restore_ssh
+        return 0
+    fi
+
+    # If missing from both locations and no backup - create new SSH keys
+    if [ "$home_ssh_exists" = false ] && [ "$usr_ssh_exists" = false ]; then
+        print_info "No SSH keys found. Creating new SSH setup..."
+        create_ssh_config
+        generate_ssh_key
+        copy_ssh_config_and_keys
+        restart_ssh_agent
+        test_ssh_connection
+        print_info "Creating backup of new SSH setup..."
+        backup_ssh
+        return 0
+    fi
+
+    # Keys exist - check and fix permissions if needed
     echo "Checking home directory SSH permissions..."
     check_file_permissions_owner "$SSH_HOME_DIR/github" "-rw-------" "comma"
     if [ $? -eq 1 ]; then
@@ -777,6 +811,8 @@ repair_create_ssh() {
         copy_ssh_config_and_keys
         print_success "SSH permissions fixed"
         restart_ssh_agent
+    else
+        print_success "SSH setup is valid. No repairs needed."
     fi
 
     pause_for_user

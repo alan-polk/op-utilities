@@ -8,8 +8,8 @@
 #
 # This script manages device Openpilot repository operations (clone, branch, etc.)
 ###############################################################################
-readonly REPO_SCRIPT_VERSION="3.1.2"
-readonly REPO_SCRIPT_MODIFIED="2025-10-29"
+readonly REPO_SCRIPT_VERSION="3.1.4"
+readonly REPO_SCRIPT_MODIFIED="2025-11-23"
 readonly REPO_CLONE_DEPTH="30"
 
 # Variables from build_bluepilot script

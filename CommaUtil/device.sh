@@ -7,8 +7,8 @@
 #
 # This script manages device status, controls, and statistics.
 ###############################################################################
-readonly DEVICE_SCRIPT_VERSION="3.0.5"
-readonly DEVICE_SCRIPT_MODIFIED="2025-10-29"
+readonly DEVICE_SCRIPT_VERSION="3.1.4"
+readonly DEVICE_SCRIPT_MODIFIED="2025-11-23"
 
 ###############################################################################
 # Boot & Logo Update Functions
@@ -521,7 +521,7 @@ check_data_permissions() {
         return 1
     fi
 
-    # Check /data/openpilot directory
+    # Check /data/openpilot directory (only if it exists - not existing is not a permission issue)
     if [ -d "/data/openpilot" ]; then
         data_openpilot_perms=$(stat -c '%a' /data/openpilot 2>/dev/null)
         data_openpilot_owner=$(stat -c '%U:%G' /data/openpilot 2>/dev/null)
@@ -529,10 +529,8 @@ check_data_permissions() {
         if [ "$data_openpilot_perms" != "755" ] || [ "$data_openpilot_owner" != "comma:comma" ]; then
             issues_found=$((issues_found + 1))
         fi
-    else
-        # /data/openpilot directory doesn't exist - this is an issue
-        issues_found=$((issues_found + 1))
     fi
+    # Note: /data/openpilot not existing is normal before cloning - not a permission issue
 
     return $issues_found
 }
