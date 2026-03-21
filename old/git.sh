@@ -10,6 +10,7 @@
 ###############################################################################
 readonly GIT_SCRIPT_VERSION="3.0.3"
 readonly GIT_SCRIPT_MODIFIED="2025-02-09"
+readonly GIT_SUBMODULE_TIMEOUT_SECONDS="${GIT_SUBMODULE_TIMEOUT_SECONDS:-3600}"
 
 ###############################################################################
 # Git Status Functions
@@ -507,7 +508,7 @@ clone_openpilot_repo() {
         (
             cd openpilot || return
             if [ -f ".gitmodules" ]; then
-                if ! git_operation_with_timeout "git submodule update --init --recursive" 300; then
+                if ! git_operation_with_timeout "git submodule update --init --recursive" "$GIT_SUBMODULE_TIMEOUT_SECONDS"; then
                     print_error "Failed to update submodules"
                     return 1
                 fi
@@ -521,7 +522,7 @@ clone_openpilot_repo() {
         (
             cd openpilot || return
             if [ -f ".gitmodules" ]; then
-                if ! git_operation_with_timeout "git submodule update --init --recursive" 300; then
+                if ! git_operation_with_timeout "git submodule update --init --recursive" "$GIT_SUBMODULE_TIMEOUT_SECONDS"; then
                     print_error "Failed to update submodules"
                     return 1
                 fi

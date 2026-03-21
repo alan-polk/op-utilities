@@ -16,6 +16,8 @@
 ###############################################################################
 readonly SCRIPT_VERSION="2.5.0"
 readonly SCRIPT_MODIFIED="2025-03-24"
+# Submodule clones (panda, tinygrad, …) often exceed 5 minutes on device WiFi; override with GIT_SUBMODULE_TIMEOUT_SECONDS
+readonly GIT_SUBMODULE_TIMEOUT_SECONDS="${GIT_SUBMODULE_TIMEOUT_SECONDS:-3600}"
 
 # We unify color-coded messages in a single block for consistency:
 readonly RED='\033[0;31m'
@@ -1296,7 +1298,7 @@ clone_openpilot_repo() {
         (
             cd openpilot || return
             if [ -f ".gitmodules" ]; then
-                if ! git_operation_with_timeout "git submodule update --init --recursive" 300; then
+                if ! git_operation_with_timeout "git submodule update --init --recursive" "$GIT_SUBMODULE_TIMEOUT_SECONDS"; then
                     print_error "Failed to update submodules"
                     return 1
                 fi
@@ -1310,7 +1312,7 @@ clone_openpilot_repo() {
         (
             cd openpilot || return
             if [ -f ".gitmodules" ]; then
-                if ! git_operation_with_timeout "git submodule update --init --recursive" 300; then
+                if ! git_operation_with_timeout "git submodule update --init --recursive" "$GIT_SUBMODULE_TIMEOUT_SECONDS"; then
                     print_error "Failed to update submodules"
                     return 1
                 fi
@@ -2042,7 +2044,7 @@ build_repo_branch() {
 
     # Update submodules if any.
     if [ -f ".gitmodules" ]; then
-        if ! git_operation_with_timeout "git submodule update --init --recursive" 300; then
+        if ! git_operation_with_timeout "git submodule update --init --recursive" "$GIT_SUBMODULE_TIMEOUT_SECONDS"; then
             print_error "Failed to update submodules"
             return 1
         fi

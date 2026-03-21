@@ -10,6 +10,7 @@
 ###############################################################################
 readonly BUILDS_SCRIPT_VERSION="3.0.3"
 readonly BUILDS_SCRIPT_MODIFIED="2025-02-09"
+readonly GIT_SUBMODULE_TIMEOUT_SECONDS="${GIT_SUBMODULE_TIMEOUT_SECONDS:-3600}"
 
 # Variables from build_bluepilot script
 SCRIPT_ACTION=""
@@ -262,7 +263,7 @@ build_repo_branch() {
 
     # Update submodules if any.
     if [ -f ".gitmodules" ]; then
-        if ! git_operation_with_timeout "git submodule update --init --recursive" 300; then
+        if ! git_operation_with_timeout "git submodule update --init --recursive" "$GIT_SUBMODULE_TIMEOUT_SECONDS"; then
             print_error "Failed to update submodules"
             return 1
         fi
