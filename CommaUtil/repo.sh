@@ -608,12 +608,15 @@ handle_panda_directory() {
     cp -f "$BUILD_DIR/panda/board/obj/bootstub.panda.bin" "$BUILD_DIR/panda_tmp/board/obj/bootstub.panda.bin" || :
     cp -f "$BUILD_DIR/panda/board/obj/bootstub.panda_h7.bin" "$BUILD_DIR/panda_tmp/board/obj/bootstub.panda_h7.bin" || :
 
-    if [ "$OS" = "Darwin" ]; then
-        sed -i '' 's/^from .board.jungle import PandaJungle, PandaJungleDFU # noqa: F401/# &/' panda/__init__.py
-        sed -i '' 's/^from .board.body import PandaBody  # noqa: F401/# &/' panda/__init__.py
+    # Comment out board/jungle + board/body imports — stripped tree only keeps board/obj + python/.
+    # Patches the clone under BUILD_DIR only; does not change the panda submodule commit in git.
+    local panda_init="$BUILD_DIR/panda/__init__.py"
+    if [[ "$(uname)" == Darwin ]]; then
+        sed -i '' 's/^from .board.jungle import PandaJungle, PandaJungleDFU # noqa: F401/# &/' "$panda_init"
+        sed -i '' 's/^from .board.body import PandaBody  # noqa: F401/# &/' "$panda_init"
     else
-        sed -i 's/^from .board.jungle import PandaJungle, PandaJungleDFU # noqa: F401/# &/' panda/__init__.py
-        sed -i 's/^from .board.body import PandaBody  # noqa: F401/# &/' panda/__init__.py
+        sed -i 's/^from .board.jungle import PandaJungle, PandaJungleDFU # noqa: F401/# &/' "$panda_init"
+        sed -i 's/^from .board.body import PandaBody  # noqa: F401/# &/' "$panda_init"
     fi
 
     cp -r "$BUILD_DIR/panda/python/." "$BUILD_DIR/panda_tmp/python" || :
