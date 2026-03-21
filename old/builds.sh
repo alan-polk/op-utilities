@@ -62,8 +62,10 @@ handle_panda_directory() {
 
     if [ "$OS" = "Darwin" ]; then
         sed -i '' 's/^from .board.jungle import PandaJungle, PandaJungleDFU # noqa: F401/# &/' panda/__init__.py
+        sed -i '' 's/^from .board.body import PandaBody  # noqa: F401/# &/' panda/__init__.py
     else
         sed -i 's/^from .board.jungle import PandaJungle, PandaJungleDFU # noqa: F401/# &/' panda/__init__.py
+        sed -i 's/^from .board.body import PandaBody  # noqa: F401/# &/' panda/__init__.py
     fi
 
     cp -r "$BUILD_DIR/panda/python/." "$BUILD_DIR/panda_tmp/python" || :

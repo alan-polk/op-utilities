@@ -312,11 +312,13 @@ handle_panda_directory() {
     cp -f "$BUILD_DIR/panda/board/obj/bootstub.panda.bin" "$BUILD_DIR/panda_tmp/board/obj/bootstub.panda.bin" || echo "File not found: bootstub.panda.bin"
     cp -f "$BUILD_DIR/panda/board/obj/bootstub.panda_h7.bin" "$BUILD_DIR/panda_tmp/board/obj/bootstub.panda_h7.bin" || echo "File not found: bootstub.panda_h7.bin"
 
-    # Patch the __init__.py file
+    # Patch the __init__.py file (stripped tree has no board/jungle or board/body — only board/obj + python/)
     if [ "$OS" = "Darwin" ]; then
         sed -i '' 's/^from .board.jungle import PandaJungle, PandaJungleDFU # noqa: F401/# &/' panda/__init__.py
+        sed -i '' 's/^from .board.body import PandaBody  # noqa: F401/# &/' panda/__init__.py
     else
         sed -i 's/^from .board.jungle import PandaJungle, PandaJungleDFU # noqa: F401/# &/' panda/__init__.py
+        sed -i 's/^from .board.body import PandaBody  # noqa: F401/# &/' panda/__init__.py
     fi
 
     # Move the panda/python directory to panda_tmp/python
