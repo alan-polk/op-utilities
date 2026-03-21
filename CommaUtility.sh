@@ -10,9 +10,13 @@
 ###############################################################################
 # Global Variables
 ###############################################################################
-readonly SCRIPT_VERSION="3.1.4"
-readonly SCRIPT_MODIFIED="2025-11-23"
+readonly SCRIPT_VERSION="3.1.5"
+readonly SCRIPT_MODIFIED="2026-03-21"
 readonly SCRIPT_BRANCH="main"
+# Raw GitHub source for this script + CommaUtil/*.sh modules (update checks + first-time download).
+# Forks: push your changes here, then either export OP_UTILITIES_GITHUB_REPO=user/repo before running,
+# or change the default below to your fork so wget + modules stay in sync.
+readonly OP_UTILITIES_GITHUB_REPO="${OP_UTILITIES_GITHUB_REPO:-tonesto7/op-utilities}"
 
 # We unify color-coded messages in a single block for consistency:
 readonly RED='\033[0;31m'
@@ -249,7 +253,7 @@ function update_main_script() {
     # Transient message: checking for update
     echo -ne "│ Checking Script for Updates...\r\033[K"
 
-    if wget --timeout=10 -q -O "$tmp_file" "https://raw.githubusercontent.com/tonesto7/op-utilities/$SCRIPT_BRANCH/CommaUtility.sh"; then
+    if wget --timeout=10 -q -O "$tmp_file" "https://raw.githubusercontent.com/${OP_UTILITIES_GITHUB_REPO}/$SCRIPT_BRANCH/CommaUtility.sh"; then
         local latest_version
         latest_version=$(grep "^readonly SCRIPT_VERSION=" "$tmp_file" | cut -d'"' -f2)
         if [ -n "$latest_version" ]; then
@@ -305,7 +309,7 @@ function load_module() {
     if [ ! -f "$module_path" ]; then
         # Transient: module not found → downloading
         echo -ne "│ Module [$module_var] Not Found. Downloading...\r\033[K"
-        if ! wget -q -O "$module_path" "https://raw.githubusercontent.com/tonesto7/op-utilities/$SCRIPT_BRANCH/CommaUtil/$module"; then
+        if ! wget -q -O "$module_path" "https://raw.githubusercontent.com/${OP_UTILITIES_GITHUB_REPO}/$SCRIPT_BRANCH/CommaUtil/$module"; then
             echo -e "${RED}| Failed to Download Module [$module_var]${NC}"
             return 1
         fi
@@ -318,11 +322,11 @@ function load_module() {
     if [ "$check_updates" = "true" ]; then
         echo -ne "│ Module [$module_var] Found. Checking for Updates...\r\033[K"
         local current_version=$(grep "^readonly ${module_var}_SCRIPT_VERSION=" "$module_path" | cut -d'"' -f2)
-        local online_version=$(wget --timeout=10 -qO- "https://raw.githubusercontent.com/tonesto7/op-utilities/$SCRIPT_BRANCH/CommaUtil/$module" | grep "^readonly ${module_var}_SCRIPT_VERSION=" | cut -d'"' -f2)
+        local online_version=$(wget --timeout=10 -qO- "https://raw.githubusercontent.com/${OP_UTILITIES_GITHUB_REPO}/$SCRIPT_BRANCH/CommaUtil/$module" | grep "^readonly ${module_var}_SCRIPT_VERSION=" | cut -d'"' -f2)
 
         if [ -n "$online_version" ] && [ "$online_version" != "$current_version" ]; then
             echo -ne "│ Module [$module_var] Update Available (v$online_version). Updating...\r\033[K"
-            if ! wget -q -O "$module_path" "https://raw.githubusercontent.com/tonesto7/op-utilities/$SCRIPT_BRANCH/CommaUtil/$module"; then
+            if ! wget -q -O "$module_path" "https://raw.githubusercontent.com/${OP_UTILITIES_GITHUB_REPO}/$SCRIPT_BRANCH/CommaUtil/$module"; then
                 echo -e "${RED}| Failed to Update Module [$module_var]${NC}"
                 return 1
             fi
@@ -465,6 +469,11 @@ Service Operations:
 
 General:
   -h, --help                        Show this help message
+
+Environment:
+  OP_UTILITIES_GITHUB_REPO          user/repo for CommaUtility + CommaUtil module downloads
+                                    (default: tonesto7/op-utilities). Set to your fork, e.g.
+                                    alan-polk/op-utilities, so modules match the main script.
 
 Examples:
   # SSH operations

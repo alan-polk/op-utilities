@@ -8,7 +8,7 @@
 #
 # This script manages device Openpilot repository operations (clone, branch, etc.)
 ###############################################################################
-readonly REPO_SCRIPT_VERSION="3.1.4"
+readonly REPO_SCRIPT_VERSION="3.1.5"
 readonly REPO_SCRIPT_MODIFIED="2025-11-23"
 readonly REPO_CLONE_DEPTH="30"
 # Submodule clones (panda, tinygrad, …) often exceed 5 minutes on device WiFi; override with GIT_SUBMODULE_TIMEOUT_SECONDS
