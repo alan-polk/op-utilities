@@ -10,8 +10,8 @@
 ###############################################################################
 # Global Variables
 ###############################################################################
-readonly SCRIPT_VERSION="3.1.4"
-readonly SCRIPT_MODIFIED="2025-11-23"
+readonly SCRIPT_VERSION="3.2.0"
+readonly SCRIPT_MODIFIED="2026-11-09"
 readonly SCRIPT_BRANCH="main"
 
 # We unify color-coded messages in a single block for consistency:
@@ -367,11 +367,15 @@ check_prerequisites() {
     fi
 
     # Check required commands
+    local apt_updated=false
     for cmd in jq rsync smbclient tar wget; do
         if ! command -v "$cmd" >/dev/null 2>&1; then
-            echo -ne "│ ${YELLOW}smbclient is not installed${NC} | Installing (might take a moment)...\r\033[K"
-            # Quietly install smbclient
-            sudo apt update && sudo apt install -y "$cmd" >/dev/null 2>&1
+            echo -ne "│ ${YELLOW}${cmd} is not installed${NC} | Installing (might take a moment)...\r\033[K"
+            if [ "$apt_updated" = false ]; then
+                sudo apt-get update -qq >/dev/null 2>&1
+                apt_updated=true
+            fi
+            sudo apt-get install -y "$cmd" >/dev/null 2>&1
             if ! command -v "$cmd" >/dev/null 2>&1; then
                 echo -e "│ ${RED}Failed to install $cmd${NC}"
                 errors=$((errors + 1))
@@ -837,7 +841,7 @@ run_script() {
     # nproc <8 && If /data/openpilot/scripts/disable-powersave.py exists run it to disable powersave
     if [ "$(nproc)" -lt 8 ] && [ -f "/data/openpilot/scripts/disable-powersave.py" ]; then
         print_info "Disabling powersave..."
-        python3 /data/openpilot/scripts/disable-powersave.py
+        PYTHONPATH=/data/openpilot python3 /data/openpilot/scripts/disable-powersave.py 2>/dev/null || true
     fi
     
     echo -e "┌──────────────────────────────────────────"

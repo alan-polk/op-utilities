@@ -2,13 +2,13 @@
 ###############################################################################
 # storage.sh - Device Storage Management Functions for CommaUtility
 #
-# Version: STORAGE_SCRIPT_VERSION="3.0.3"
-# Last Modified: 2025-02-09
+# Version: STORAGE_SCRIPT_VERSION="3.2.0"
+# Last Modified: 2026-11-09
 #
 # This script manages device storage operations (disk space, filesystem, etc.)
 ###############################################################################
-readonly STORAGE_SCRIPT_VERSION="3.0.0"
-readonly STORAGE_SCRIPT_MODIFIED="2025-02-10"
+readonly STORAGE_SCRIPT_VERSION="3.2.0"
+readonly STORAGE_SCRIPT_MODIFIED="2026-11-09"
 
 ###############################################################################
 # Storage Helper Functions
@@ -127,12 +127,23 @@ check_root_space() {
 
 mount_partition_rw() {
     local partition="$1"
+    local fstype
+    fstype=$(stat -f -c "%T" "$partition" 2>/dev/null || df -T "$partition" 2>/dev/null | awk 'NR==2{print $2}')
+    if [ "$fstype" = "squashfs" ]; then
+        print_warning "Skipping remount of $partition (squashfs is read-only)"
+        return 1
+    fi
     print_info "Mounting the $partition partition as read-write..."
     sudo mount -o remount,rw "$partition"
 }
 
 mount_partition_ro() {
     local partition="$1"
+    local fstype
+    fstype=$(stat -f -c "%T" "$partition" 2>/dev/null || df -T "$partition" 2>/dev/null | awk 'NR==2{print $2}')
+    if [ "$fstype" = "squashfs" ]; then
+        return 0
+    fi
     print_info "Mounting the $partition partition as read-only..."
     sudo mount -o remount,ro "$partition"
 }

@@ -8,8 +8,8 @@
 # This script manages device SSH operations (SSH key management, configuration,
 # and testing).
 ###############################################################################
-readonly SSH_SCRIPT_VERSION="3.1.4"
-readonly SSH_SCRIPT_MODIFIED="2025-11-23"
+readonly SSH_SCRIPT_VERSION="3.2.0"
+readonly SSH_SCRIPT_MODIFIED="2026-11-09"
 
 readonly SSH_HOME_DIR="/home/comma/.ssh"
 readonly SSH_USR_DEFAULT_DIR="/usr/default/home/comma/.ssh"
@@ -344,7 +344,13 @@ display_ssh_status() {
 
     echo "│"
     echo "│ Backup Status:"
-    if [ -f "$SSH_BACKUP_DIR/.ssh/github" ] && [ -f "$SSH_BACKUP_DIR/.ssh/github.pub" ] && [ -f "$SSH_BACKUP_DIR/persist_comma/id_rsa" ] && [ -f "$SSH_BACKUP_DIR/persist_comma/id_rsa.pub" ]; then
+    local persist_key_exists=false
+    if [ -f "$SSH_BACKUP_DIR/persist_comma/id_rsa" ] && [ -f "$SSH_BACKUP_DIR/persist_comma/id_rsa.pub" ]; then
+        persist_key_exists=true
+    elif [ -f "$SSH_BACKUP_DIR/persist_comma/id_ecdsa" ] && [ -f "$SSH_BACKUP_DIR/persist_comma/id_ecdsa.pub" ]; then
+        persist_key_exists=true
+    fi
+    if [ -f "$SSH_BACKUP_DIR/.ssh/github" ] && [ -f "$SSH_BACKUP_DIR/.ssh/github.pub" ] && [ "$persist_key_exists" = true ]; then
         echo -e "│ ├─ Files: ${GREEN}✓ Complete backup exists${NC}"
         if [ -f "$SSH_BACKUP_DIR/metadata.txt" ]; then
             local backup_date
@@ -907,14 +913,18 @@ view_ssh_public_key() {
 remove_ssh_contents() {
     clear
     mount_partition_rw "/"
-    mount_partition_rw "/persist"
     print_info "Removing SSH folder contents..."
 
     # Remove home .ssh contents
     rm -rf "$SSH_HOME_DIR/*"
 
-    # Remove persist/comma contents
-    sudo rm -rf "$SSH_PERSIST_DIR/*"
+    # Remove persist/comma SSH contents (skip if read-only filesystem like squashfs)
+    if touch "$SSH_PERSIST_DIR/.write_test" 2>/dev/null; then
+        rm -f "$SSH_PERSIST_DIR/.write_test"
+        sudo rm -rf "$SSH_PERSIST_DIR/*"
+    else
+        print_warning "/persist is read-only (squashfs), skipping persist cleanup"
+    fi
 
     # Remove persistent storage .ssh contents
     sudo rm -rf "$SSH_USR_DEFAULT_DIR/*"
@@ -1073,7 +1083,7 @@ ssh_menu() {
             ;;
         7) update_ssh_config ;;
         *)
-            if [ "$choice" -gt 7 ] && [ "$choice" -le "$option_count" ]; then
+            if [[ "$choice" =~ ^[0-9]+$ ]] && [ "$choice" -gt 7 ] && [ "$choice" -le "$option_count" ]; then
                 local relative_choice=$((choice - backup_option_start))
                 handle_ssh_backup_menu_choice "$relative_choice" "$has_local_backup" "$has_network_location" "$has_network_backup"
             elif [[ "$choice" =~ ^[qQ]$ ]]; then

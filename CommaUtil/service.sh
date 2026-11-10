@@ -8,6 +8,9 @@
 # This script manages systemd services for route syncing and other tasks
 ###############################################################################
 
+readonly SERVICE_SCRIPT_VERSION="3.2.0"
+readonly SERVICE_SCRIPT_MODIFIED="2026-11-09"
+
 readonly SYSTEMD_SERVICE_DIR="/etc/systemd/system"
 readonly ROUTE_SYNC_SERVICE="comma-route-sync.service"
 
