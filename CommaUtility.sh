@@ -10,8 +10,8 @@
 ###############################################################################
 # Global Variables
 ###############################################################################
-readonly SCRIPT_VERSION="3.2.0"
-readonly SCRIPT_MODIFIED="2026-11-09"
+readonly SCRIPT_VERSION="3.2.1"
+readonly SCRIPT_MODIFIED="2026-11-21"
 readonly SCRIPT_BRANCH="main"
 
 # We unify color-coded messages in a single block for consistency:
@@ -366,9 +366,12 @@ check_prerequisites() {
         errors=$((errors + 1))
     fi
 
-    # Check required commands
+    # Check required commands (core) and optional commands (network features)
     local apt_updated=false
-    for cmd in jq rsync smbclient tar wget; do
+    local required_cmds=(jq tar wget)
+    local optional_cmds=(rsync smbclient)
+
+    for cmd in "${required_cmds[@]}"; do
         if ! command -v "$cmd" >/dev/null 2>&1; then
             echo -ne "│ ${YELLOW}${cmd} is not installed${NC} | Installing (might take a moment)...\r\033[K"
             if [ "$apt_updated" = false ]; then
@@ -379,6 +382,22 @@ check_prerequisites() {
             if ! command -v "$cmd" >/dev/null 2>&1; then
                 echo -e "│ ${RED}Failed to install $cmd${NC}"
                 errors=$((errors + 1))
+            else
+                echo -e "│ ${GREEN}$cmd Installed Successfully${NC}"
+            fi
+        fi
+    done
+
+    for cmd in "${optional_cmds[@]}"; do
+        if ! command -v "$cmd" >/dev/null 2>&1; then
+            echo -ne "│ ${YELLOW}${cmd} is not installed${NC} | Installing (might take a moment)...\r\033[K"
+            if [ "$apt_updated" = false ]; then
+                sudo apt-get update -qq >/dev/null 2>&1
+                apt_updated=true
+            fi
+            sudo apt-get install -y "$cmd" >/dev/null 2>&1
+            if ! command -v "$cmd" >/dev/null 2>&1; then
+                echo -e "│ ${YELLOW}${cmd} not available (network transfer features will be limited)${NC}"
             else
                 echo -e "│ ${GREEN}$cmd Installed Successfully${NC}"
             fi
